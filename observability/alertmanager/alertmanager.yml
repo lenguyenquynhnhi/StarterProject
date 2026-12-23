@@ -44,9 +44,9 @@ receivers:
         parse_mode: ""                 # plain text: nothing to escape
         send_resolved: true
         message: |-
-          {{ if eq .Status "firing" }}ðŸ”´ {{ .CommonLabels.severity | toUpper }}{{ else }}âœ… RESOLVED{{ end }} Â· {{ .CommonLabels.alertname }} Â· {{ .CommonLabels.environment }}
+          {{ if eq .Status "firing" }}🔴 {{ .CommonLabels.severity | toUpper }}{{ else }}✅ RESOLVED{{ end }} · {{ .CommonLabels.alertname }} · {{ .CommonLabels.environment }}
           {{ range .Alerts }}{{ .Annotations.summary }}
           {{ .Annotations.description }}
-          â†’ {{ .Annotations.runbook }}
+          → {{ .Annotations.runbook }}
           since {{ .StartsAt.UTC.Format "15:04:05" }} UTC
           {{ end }}

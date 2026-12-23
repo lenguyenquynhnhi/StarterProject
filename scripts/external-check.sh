@@ -50,7 +50,7 @@ notify() {
     body="{\"content\":\"$1\"}"
   fi
   code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
-            -H 'Content-Type: application/json' -d "$body" "$ALERT_WEBHOOK_URL" 2>/dev/null)"
+            -H 'Content-Type: application/json; charset=utf-8' -d "$body" "$ALERT_WEBHOOK_URL" 2>/dev/null)"
   case "$code" in
     2??) return 0 ;;
     *) log "WARN  the channel answered ${code:-000} - will try again"; return 1 ;;
@@ -66,7 +66,7 @@ while :; do
     if [ "$state" = "down" ]; then
       state="up"
       log "UP    after $((now - down_since))s"
-      unsent="✅ UP · $NAME · answers again after $((now - down_since))s · external check"
+      unsent="\\u2705 UP \\u00b7 $NAME \\u00b7 answers again after $((now - down_since))s \\u00b7 external check"
     elif [ "$failed" -gt 0 ]; then
       log "ok    (after $failed failure(s) - below the limit, nobody was told)"
     fi
@@ -78,7 +78,7 @@ while :; do
     if [ "$state" = "up" ] && [ "$failed" -ge "$FAILS" ]; then
       state="down"
       log "DOWN  $NAME"
-      unsent="🔴 DOWN · $NAME · HTTP ${code:-000} · failing for $((now - down_since))s · external check"
+      unsent="\\ud83d\\udd34 DOWN \\u00b7 $NAME \\u00b7 HTTP ${code:-000} \\u00b7 failing for $((now - down_since))s \\u00b7 external check"
     fi
   fi
   if [ -n "$unsent" ] && notify "$unsent"; then unsent=""; log "sent  to the channel"; fi
