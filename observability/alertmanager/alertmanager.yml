@@ -1,9 +1,52 @@
-# Alertmanager configuration - a placeholder until Session 13.
-# Every alert goes to a receiver that does nothing.
+# =============================================================================
+# Alertmanager (Session 13): who is told, how often, and when to keep quiet.
+#
+# TELEGRAM VERSION - copy over alertmanager.yml. THE BOT TOKEN IS A SECRET.
+# It is not in this file. Alertmanager reads it from
+#
+#   observability/alertmanager/secrets/telegram_bot_token     (git-ignored)
+#
+#
+# Check:  bash scripts/observability.sh check
+# Load:   bash scripts/observability.sh reload
+# =============================================================================
 
 route:
-  receiver: nobody
+  receiver: team-channel
+  # One message per problem per environment - not one per series.
   group_by: ["alertname", "environment"]
+  group_wait: 10s        # wait a moment: related alerts travel in one message
+  group_interval: 1m     # news about a group that was already announced
+  repeat_interval: 4h    # still broken? say so again - rarely
+  routes:
+    - matchers: ['severity="sev1"']
+      receiver: team-channel
+      repeat_interval: 15m
+    - matchers: ['severity="sev3"']
+      receiver: team-channel
+      repeat_interval: 24h
+
+# When the whole service is gone, "requests fail" and "requests are slow" are
+# not news. One cause, one message.
+inhibit_rules:
+  - source_matchers: ['alertname="ServiceDown"']
+    target_matchers: ['alertname=~"HighErrorRate|HighLatencyP95"']
+    equal: ["environment"]
+  - source_matchers: ['alertname="HighErrorRate"']
+    target_matchers: ['alertname="HighLatencyP95"']
+    equal: ["environment"]
 
 receivers:
-  - name: nobody
+  - name: team-channel
+    telegram_configs:
+      - bot_token_file: /etc/alertmanager/secrets/telegram_bot_token
+        chat_id: -1001797288613        # <-- your group's id (a number, not a secret)
+        parse_mode: ""                 # plain text: nothing to escape
+        send_resolved: true
+        message: |-
+          {{ if eq .Status "firing" }}ðŸ”´ {{ .CommonLabels.severity | toUpper }}{{ else }}âœ… RESOLVED{{ end }} Â· {{ .CommonLabels.alertname }} Â· {{ .CommonLabels.environment }}
+          {{ range .Alerts }}{{ .Annotations.summary }}
+          {{ .Annotations.description }}
+          â†’ {{ .Annotations.runbook }}
+          since {{ .StartsAt.UTC.Format "15:04:05" }} UTC
+          {{ end }}
